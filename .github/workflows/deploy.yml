@@ -1,0 +1,166 @@
+name: Сборка и выкладка
+
+# Проверка сборки идёт на каждый push и pull request — это единственное место,
+# где видно, что `astro build` действительно проходит: на телефоне Владислава
+# он падает из-за отсутствия нативного бинарника rolldown под ios/arm64.
+# Выкладка — только с main и только если сборка прошла.
+
+on:
+  push:
+    # Сборка проверяется на любой ветке, выкладка — только с main (см. job deploy).
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Сборка
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Зависимости
+        run: npm ci
+
+      - name: Сборка
+        run: npm run build
+
+      - name: Проверить, что ключевые файлы собрались
+        run: |
+          set -e
+          for f in dist/index.html dist/robots.txt dist/sitemap.xml dist/sitemap-index.xml dist/sitemap-0.xml dist/404.html dist/img/og-cover.jpg; do
+            if [ ! -f "$f" ]; then echo "::error::Не собрался $f"; exit 1; fi
+          done
+          echo "robots.txt:"; cat dist/robots.txt
+          echo "sitemap-index.xml:"; head -4 dist/sitemap-index.xml
+          grep -q '<sitemapindex' dist/sitemap.xml || { echo "::error::sitemap.xml не является sitemapindex"; exit 1; }
+          test -d dist/img && echo "картинки на месте"
+
+      # Битая ссылка на картинку не видна в тексте страницы, но ломает вёрстку
+      # и og:image. Проверяем, что каждый /img/... из html и css реально собрался.
+      - name: Проверить, что картинки из разметки на месте
+        run: |
+          set -e
+          missing=0
+          refs=$(grep -rhoE '"/img/[^"]+"' dist --include='*.html' --include='*.css' | tr -d '"' | sort -u)
+          refs="$refs $(grep -rhoE 'url\(/img/[^)]+\)' dist --include='*.css' | sed -E 's#^url\((/img/[^)]+)\)$#\1#' | sort -u)"
+          count=0
+          for ref in $refs; do
+            count=$((count + 1))
+            if [ ! -f "dist${ref}" ]; then echo "::error::Нет файла dist${ref} — ссылка из разметки"; missing=1; fi
+          done
+          echo "проверено картинок: $count"
+          exit $missing
+
+      # SEO-гейт: canonical и разметка должны быть в каждой собранной странице.
+      # Без этой проверки они тихо пропадут при следующей правке Layout.
+      - name: Проверить canonical и JSON-LD
+        run: |
+          set -e
+          pages=$(find dist -name 'index.html' -o -name '404.html' | sort)
+          for p in $pages; do
+            grep -q 'rel="canonical"' "$p" || { echo "::error::Нет canonical в $p"; exit 1; }
+          done
+          grep -q 'application/ld+json' dist/index.html || { echo "::error::Нет JSON-LD на главной"; exit 1; }
+          grep -q 'application/ld+json' dist/kukhni/kuhnya-uglovaya/index.html || { echo "::error::Нет JSON-LD в карточке"; exit 1; }
+          echo "canonical: $(grep -c 'rel="canonical"' dist/index.html) на главной, страниц проверено: $(echo "$pages" | wc -l)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  deploy:
+    name: Выкладка на GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      # Готовый сайт живёт в отдельном репозитории `<владелец>.github.io`:
+      # только так он открывается по адресу https://vladsaf01.github.io/
+      # и так же останется при переезде на домен.
+      - name: Выложить в репозиторий Pages
+        env:
+          TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Нет секрета DEPLOY_TOKEN. См. README, раздел «Выкладка»."
+            exit 1
+          fi
+          TARGET="${GITHUB_REPOSITORY_OWNER}/${GITHUB_REPOSITORY_OWNER}.github.io"
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${TARGET}.git" deploy
+          # --delete убирает страницы, которых больше нет в сборке.
+          # Исключения: сам git, .nojekyll (без него Pages прогоняет файлы через Jekyll)
+          # и README целевого репозитория.
+          rsync -a --delete \
+            --exclude '.git' \
+            --exclude '.nojekyll' \
+            --exclude 'README.md' \
+            dist/ deploy/
+          cd deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "Изменений нет — выкладывать нечего"
+            exit 0
+          fi
+          git commit -m "Выкладка сайта ${GITHUB_SHA::7}"
+          git push
+
+      # «Выложили» не значит «на адресе новая сборка»: Pages собирает несколько
+      # минут. Ждём 200 и совпадения живой главной с dist/index.html байт в байт —
+      # это единственная надёжная проверка, что отдаётся именно новый билд.
+      - name: Проверить живой адрес
+        run: |
+          set -e
+          BASE="https://vladsaf01.github.io"
+          LIVE=/tmp/live-index.html
+          ok=0
+          code=""
+          for i in $(seq 1 60); do
+            code=$(curl -s -o "$LIVE" -w '%{http_code}' "$BASE/" || true)
+            if [ "$code" = "200" ] && cmp -s "$LIVE" dist/index.html; then
+              echo "новая сборка на адресе, попытка $i"
+              ok=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ok" -ne 1 ]; then
+            # CDN отдаёт страницу с max-age=600. Если источник уже новую сборку
+            # отдаёт, а адрес ещё старую — это расхождение кеша, а не поломка
+            # выкладки: не красим CI, но говорим вслух.
+            fresh_code=$(curl -s -o /tmp/fresh-index.html -w '%{http_code}' "$BASE/?cachebust=${GITHUB_SHA}" || true)
+            if [ "$fresh_code" = "200" ] && cmp -s /tmp/fresh-index.html dist/index.html; then
+              echo "::warning::Источник отдаёт новую сборку, а адрес — старый кеш. Проверить адрес через 10 минут."
+              exit 0
+            fi
+            echo "::error::За 5 минут на адресе не появилась новая сборка (последний код: ${code:-нет ответа}, мимо кеша: ${fresh_code:-нет ответа})"
+            exit 1
+          fi
+          grep -q 'rel="canonical"' "$LIVE" || { echo "::error::Живьём нет canonical"; exit 1; }
+          for p in robots.txt sitemap-index.xml; do
+            c=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/$p")
+            if [ "$c" != "200" ]; then echo "::error::/$p отдаёт $c"; exit 1; fi
+            echo "/$p -> $c"
+          done
+          echo "живой адрес проверен: 200, canonical, robots.txt и sitemap-index.xml 200"
