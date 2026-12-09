@@ -18,9 +18,54 @@ const related = getModelsByCategory(model.category)
   .slice(0, 3);
 const price = model.price > 0 ? `${model.price.toLocaleString('ru-RU')} ₽` : 'Цена по запросу';
 const images = model.images;
+const alts = model.imageAlts ?? [];
+const pageTitle = model.seoTitle ?? `${model.title} — Василиса`;
+const pageDescription = model.seoDescription ?? model.description;
+
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const productJsonLd: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: model.title,
+  description: model.description,
+  sku: `${model.category}/${model.slug}`,
+  brand: { '@type': 'Brand', name: site.name },
+  url,
+};
+if (images[0]) productJsonLd.image = new URL(images[0], Astro.site).href;
+
+// Offer добавляем только там, где цена настоящая: «цена по запросу»
+// превратилась бы в price: 0 и обманула бы поисковик.
+if (model.price > 0) {
+  productJsonLd.offers = {
+    '@type': 'Offer',
+    price: String(model.price),
+    priceCurrency: 'RUB',
+    availability: 'https://schema.org/InStock',
+    url,
+  };
+}
+
+const jsonLd = [
+  productJsonLd,
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Главная', item: new URL('/', Astro.site).href },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: cat.title,
+        item: new URL(`/${cat.slug}/`, Astro.site).href,
+      },
+      { '@type': 'ListItem', position: 3, name: model.title, item: url },
+    ],
+  },
+];
 ---
 
-<Base title={`${model.title} — Василиса`} description={model.description}>
+<Base title={pageTitle} description={pageDescription} jsonLd={jsonLd}>
   <div class="container breadcrumbs">
     <a href="/">Главная</a> / <a href={`/${cat.slug}/`}>{cat.title}</a> / {model.title}
   </div>
@@ -31,14 +76,14 @@ const images = model.images;
         <div>
           <div class="gallery-main">
             {images[0]
-              ? <img id="galleryMain" src={images[0]} alt={model.title} />
+              ? <img id="galleryMain" src={images[0]} alt={alts[0] ?? model.title} />
               : <div class="placeholder">Фото скоро</div>}
           </div>
           {images.length > 0 && (
             <div class="gallery-thumbs">
               {images.map((src, i) => (
                 <button class:list={[{ active: i === 0 }]} data-src={src} aria-label={`Фото ${i + 1}`}>
-                  <img src={src} alt={`${model.title} — вид ${i + 1}`} loading="lazy" />
+                  <img src={src} alt={alts[i] ?? `${model.title} — вид ${i + 1}`} loading="lazy" />
                 </button>
               ))}
             </div>
@@ -54,7 +99,7 @@ const images = model.images;
             {price}
             <small>
               {model.price > 0
-                ? 'Цена за указанные размеры. Другие размеры и детали — уточняйте у менеджера.'
+                ? model.priceNote ?? 'Цена за указанные размеры. Другие размеры и детали — уточняйте у менеджера.'
                 : 'Пришлите фото и характеристики — рассчитаем стоимость.'}
             </small>
           </div>

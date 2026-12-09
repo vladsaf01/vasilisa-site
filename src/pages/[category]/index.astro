@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ProductCard from '../../components/ProductCard.astro';
+import CategoryContent from '../../components/CategoryContent.astro';
 import { categories, getModelsByCategory } from '../../data/catalog';
 import { site } from '../../data/settings';
 
@@ -11,9 +12,19 @@ export function getStaticPaths() {
 const { category } = Astro.params;
 const cat = categories.find((c) => c.slug === category) ?? categories[0];
 const items = getModelsByCategory(cat.slug);
+
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Главная', item: new URL('/', Astro.site).href },
+    { '@type': 'ListItem', position: 2, name: cat.title, item: url },
+  ],
+};
 ---
 
-<Base title={`${cat.title} — Василиса`} description={cat.description}>
+<Base title={`${cat.title} — Василиса`} description={cat.description} jsonLd={jsonLd}>
   <div class="container breadcrumbs">
     <a href="/">Главная</a> / {cat.title}
   </div>
@@ -39,4 +50,6 @@ const items = getModelsByCategory(cat.slug);
       </div>
     </div>
   </section>
+
+  <CategoryContent category={cat.slug} />
 </Base>
