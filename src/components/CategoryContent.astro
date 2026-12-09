@@ -1,0 +1,171 @@
+---
+/**
+ * Блок текста категории под карточками моделей: разделы + FAQ + ссылки.
+ * Стили scoped, чтобы не трогать global.css.
+ */
+import { categoryTexts } from '../data/category-texts';
+
+interface Props {
+  category: string;
+}
+
+const { category } = Astro.props;
+const text = categoryTexts[category];
+---
+
+{text && (
+  <section class="section category-text">
+    <div class="container">
+      <div class="category-text__grid">
+        <div class="category-text__main">
+          <p class="category-text__lead">{text.lead}</p>
+
+          {text.sections.map((s) => (
+            <div class="category-text__block">
+              <h2>{s.title}</h2>
+              {s.paragraphs.map((p) => <p>{p}</p>)}
+              {s.bullets && (
+                <ul>
+                  {s.bullets.map((b) => <li>{b}</li>)}
+                </ul>
+              )}
+            </div>
+          ))}
+
+          <div class="category-text__block">
+            <h2>Частые вопросы</h2>
+            <div class="category-text__faq">
+              {text.faq.map((f) => (
+                <div class="category-text__qa">
+                  <h3>{f.q}</h3>
+                  <p>{f.a}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <aside class="category-text__aside">
+          <div class="category-text__card">
+            <span class="eyebrow">Смотрите также</span>
+            <nav class="category-text__links">
+              {text.links.map((l) => <a href={l.href}>{l.label} →</a>)}
+            </nav>
+            <a class="btn btn-primary btn-sm category-text__cta" href="/dostavka-i-kontakty/">
+              Связаться с нами
+            </a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .category-text {
+    padding-top: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .category-text__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 64px;
+    padding-top: 64px;
+  }
+
+  .category-text__lead {
+    font-size: 18px;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 40px;
+  }
+
+  .category-text__block {
+    margin-bottom: 40px;
+  }
+
+  .category-text__block h2 {
+    font-size: 26px;
+    margin-bottom: 16px;
+    letter-spacing: -0.01em;
+  }
+
+  .category-text__block p {
+    color: var(--muted);
+    margin-bottom: 14px;
+    max-width: 68ch;
+  }
+
+  .category-text__block ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    color: var(--muted);
+  }
+
+  .category-text__block li {
+    margin-bottom: 8px;
+  }
+
+  .category-text__faq {
+    display: grid;
+    gap: 20px;
+  }
+
+  .category-text__qa h3 {
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .category-text__qa p {
+    margin-bottom: 0;
+  }
+
+  .category-text__aside {
+    position: relative;
+  }
+
+  .category-text__card {
+    position: sticky;
+    top: 24px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .category-text__links {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 20px;
+    font-size: 15px;
+  }
+
+  .category-text__links a {
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+
+  .category-text__links a:hover {
+    color: var(--accent);
+  }
+
+  .category-text__cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  @media (max-width: 900px) {
+    .category-text__grid {
+      grid-template-columns: 1fr;
+      gap: 40px;
+      padding-top: 40px;
+    }
+
+    .category-text__card {
+      position: static;
+    }
+  }
+</style>

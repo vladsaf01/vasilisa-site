@@ -15,7 +15,7 @@ const price = model.price > 0 ? `${model.price.toLocaleString('ru-RU')} ₽` : '
 <article class="product-card">
   <a class="product-media" href={href}>
     {model.images[0]
-      ? <img src={model.images[0]} alt={model.title} loading="lazy" />
+      ? <img src={model.images[0]} alt={model.imageAlts?.[0] ?? model.title} loading="lazy" />
       : <div class="placeholder">Фото скоро</div>}
   </a>
   <div class="product-body">
