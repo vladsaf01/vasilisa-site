@@ -1,0 +1,48 @@
+name: Влить ветку в main
+
+# Ручное вливание ветки в main через GITHUB_TOKEN: используется, когда нет
+# доступа на git push снаружи, а обычная кнопка Merge в вебе не открывается.
+# После вливания выкладку запускать вручную: workflow «Сборка и выкладка» →
+# Run workflow → ветка main. Push от GITHUB_TOKEN не запускает другие workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Ветка, которую вливаем в main
+        required: true
+        default: pre-deploy
+      message:
+        description: Сообщение коммита
+        required: false
+        default: Вливание ветки в main
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: Вливание
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Влить и запушить
+        env:
+          BRANCH: ${{ inputs.branch }}
+          MSG: ${{ inputs.message }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$BRANCH"
+          if git merge-base --is-ancestor "origin/$BRANCH" HEAD; then
+            echo "::notice::origin/$BRANCH уже в main — вливать нечего"
+            exit 0
+          fi
+          git merge --no-ff "origin/$BRANCH" -m "$MSG"
+          git push origin HEAD:main
+          echo "main теперь на $(git rev-parse --short HEAD)"
