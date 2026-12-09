@@ -2,13 +2,30 @@
 import Base from '../layouts/Base.astro';
 import CategoryCard from '../components/CategoryCard.astro';
 import ProductCard from '../components/ProductCard.astro';
+import Icon from '../components/Icon.astro';
 import { categories, getFeatured } from '../data/catalog';
 import { site } from '../data/settings';
 
 const featured = getFeatured();
+
+// Разметка магазина. Адреса (пункта выдачи) у Владислава пока нет — не выдумываем.
+// Телефон и почта берутся из settings.ts, чтобы разметка не разошлась с сайтом.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FurnitureStore',
+  name: site.name,
+  url: new URL('/', Astro.site).href,
+  image: new URL('/img/logo-vasilisa.webp', Astro.site).href,
+  description:
+    'Мебель на заказ в Санкт-Петербурге и Ленинградской области: шкафы, гардеробные, кухни, кровати, тумбы и комоды. Своя сборка и монтаж, гарантия 2 года.',
+  telephone: site.phoneHref.replace('tel:', ''),
+  email: site.email,
+  areaServed: site.city,
+  priceRange: '₽₽',
+};
 ---
 
-<Base title="Василиса — мебель для дома в Санкт-Петербурге">
+<Base title="Василиса — мебель для дома в Санкт-Петербурге" jsonLd={jsonLd}>
   <section class="hero">
     <div class="hero-bg"></div>
     <div class="hero-overlay"></div>
@@ -16,7 +33,7 @@ const featured = getFeatured();
       <div class="hero-inner">
         <span class="eyebrow">Санкт-Петербург и область</span>
         <h1>Мебель для вашего дома.<br /><em>Стиль и качество</em> по разумной цене.</h1>
-        <p class="hero-sub">Выбирайте готовые решения для кухни, спальни и всего дома. Своя сборка и монтаж, лучшее качество, гарантия.</p>
+        <p class="hero-sub">Выбирайте готовые решения для кухни, спальни и всего дома. Своя сборка и монтаж, гарантия 2 года.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#categories">Смотреть каталог</a>
           <a class="btn btn-ghost" href={site.phoneHref}>Получить консультацию</a>
@@ -30,22 +47,22 @@ const featured = getFeatured();
     <div class="container">
       <div class="features-grid">
         <div class="feature">
-          <div class="feature-icon">₽</div>
+          <div class="feature-icon"><Icon name="ruble" /></div>
           <h3>Доступные цены</h3>
           <p>Без переплаты за шоурум и менеджеров</p>
         </div>
         <div class="feature">
-          <div class="feature-icon">▦</div>
+          <div class="feature-icon"><Icon name="grid" /></div>
           <h3>Большой выбор</h3>
           <p>Готовые модели под разные задачи</p>
         </div>
         <div class="feature">
-          <div class="feature-icon">◆</div>
+          <div class="feature-icon"><Icon name="layers" /></div>
           <h3>Качественные материалы</h3>
           <p>ЛДСП, МДФ и проверенная фурнитура</p>
         </div>
         <div class="feature">
-          <div class="feature-icon">✆</div>
+          <div class="feature-icon"><Icon name="chat" /></div>
           <h3>Помощь при заказе</h3>
           <p>Подскажем по размерам и материалам</p>
         </div>
@@ -106,15 +123,12 @@ const featured = getFeatured();
 
   <section class="section" id="about">
     <div class="container">
-      <div class="about">
-        <div class="about-media">
-          <img src="/img/shkaf-2.png" alt="Мебель Василиса" />
-        </div>
+      <div class="about about--text">
         <div>
           <span class="eyebrow">О нас</span>
           <h2>Своя сборка и монтаж</h2>
           <p>Мы делаем мебель для дома в Санкт-Петербурге: шкафы, гардеробные, кровати, тумбы и комоды. Работаем с ЛДСП и МДФ, подбираем проверенную фурнитуру.</p>
-          <p>Распил заказываем на проверенном производстве, а сборку и установку делаем сами — поэтому отвечаем за результат и не переплачиваем за посредников.</p>
+          <p>Сборку и установку делаем сами — без подрядчиков и посредников, поэтому за результат отвечаем от первого замера до последней дверцы.</p>
           <ul>
             <li>Готовые модели с понятными размерами</li>
             <li>Доставка и монтаж по СПб и Ленинградской области</li>
@@ -125,25 +139,36 @@ const featured = getFeatured();
     </div>
   </section>
 
-  <section class="section" style="padding-top:0">
+  <section class="section" style="padding-top:0" id="materials">
     <div class="container">
       <div class="section-head">
         <div>
-          <span class="eyebrow">Отзывы</span>
-          <h2>Что говорят клиенты</h2>
+          <span class="eyebrow">Материалы и фурнитура</span>
+          <h2>Из чего собирается мебель</h2>
+        </div>
+        <p>Цена зависит не от названия, а от того, что внутри. Вот что мы закладываем в изделие.</p>
+      </div>
+
+      <div class="materials-grid">
+        <div class="material">
+          <h3>Корпус — ЛДСП 16 мм</h3>
+          <p>Стенки и полки из ЛДСП 16 мм, задняя стенка — ДВП. Она держит корпус в геометрии и закрывает его от пыли.</p>
+        </div>
+        <div class="material">
+          <h3>Фасады — ЛДСП или МДФ</h3>
+          <p>Фасад выбираете под задачу и бюджет. Для шкафов бывает зеркальный или стеклянный фасад — он делает узкую прихожую светлее.</p>
+        </div>
+        <div class="material">
+          <h3>Фурнитура</h3>
+          <p>Механизм дверей-купе, направляющие ящиков, штанги для одежды. От неё зависит, как долго двери ходят без люфта, а ящики не провисают.</p>
+        </div>
+        <div class="material">
+          <h3>Наполнение</h3>
+          <p>Полки, штанги, ящики и LED-подсветка полок, антресоль под сезонные вещи — закладываем на этапе проекта, а не после сборки.</p>
         </div>
       </div>
-      <div class="reviews-grid">
-        <div class="review">
-          <p>«Заказывали шкаф с рабочей зоной. Помогли с размерами, собрали аккуратно, всё в срок».</p>
-          <div class="who">— Анна, Санкт-Петербург</div>
-        </div>
-        <div class="review">
-          <p>«Нужна была гардеробная в новостройку. Подсказали, как лучше спланировать, сделали за три недели».</p>
-          <div class="who">— Дмитрий, Мурино</div>
-        </div>
-        <div class="review-note">Здесь появятся реальные отзывы с фото после первых заказов. Не публикуем выдуманные.</div>
-      </div>
+
+      <p class="materials-note">Гарантия на изделие — 2 года, условия фиксируем в договоре. Сборка и монтаж свои, без подрядчиков.</p>
     </div>
   </section>
 
@@ -161,3 +186,42 @@ const featured = getFeatured();
     </div>
   </section>
 </Base>
+
+<style>
+  .materials-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  .material {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 26px;
+  }
+
+  .material h3 {
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .material p {
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .materials-note {
+    margin-top: 24px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 720px) {
+    .materials-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

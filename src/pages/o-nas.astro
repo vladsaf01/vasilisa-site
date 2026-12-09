@@ -1,22 +1,80 @@
 ---
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
 import { site } from '../data/settings';
+import { getModel } from '../data/catalog';
+
+// Проекты берём из каталога: название, размеры и фото в одном месте.
+const projects = ['shkaf-s-rabochey-zonoy', 'shkaf-kupe', 'garderobnaya'].map(
+  (slug) => getModel('shkafy', slug)!,
+);
 ---
 
-<Base title="О нас и наши работы — Василиса" description="Мастерская «Василиса»: мебель для дома в Санкт-Петербурге. Своя сборка и монтаж, распил на проверенном производстве.">
+<Base title="О нас — Василиса: мебель на заказ в Санкт-Петербурге" description="О нас: мебель на заказ в Санкт-Петербурге и Ленинградской области. Своя сборка и монтаж, ЛДСП и МДФ, гарантия 2 года. Изготовление 20–25 рабочих дней.">
   <div class="container breadcrumbs"><a href="/">Главная</a> / О нас</div>
+
+  <section class="section founder-section">
+    <div class="container">
+      <div class="founder">
+        <div class="founder-text">
+          <div class="eyebrow-row">
+            <span class="eyebrow">О нас</span>
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+          </div>
+          <h1>Василиса — это про качество, стиль и заботу о вашем доме</h1>
+          <p class="founder-lead">
+            Мы создаём мебель, которая делает пространство уютнее, а жизнь — комфортнее.
+            Каждый проект начинается с ваших идей и заканчивается продуманным решением.
+          </p>
+          <p class="founder-extra">Дмитрий в мебели 5 лет. Замер и монтаж делает сам — приезжает на объект, снимает размеры и ставит готовое изделие. Каждое пожелание клиента учитывает.</p>
+          <ul class="founder-feats">
+            <li>
+              <span class="founder-ico" aria-hidden="true"><Icon name="house" size={20} /></span>
+              <span><b>Современный дизайн</b></span>
+            </li>
+            <li>
+              <span class="founder-ico" aria-hidden="true"><Icon name="shield" size={20} /></span>
+              <span><b>Надёжные материалы</b></span>
+            </li>
+            <li>
+              <span class="founder-ico" aria-hidden="true"><Icon name="infinity" size={20} /></span>
+              <span><b>Индивидуальные решения</b></span>
+            </li>
+            <li>
+              <span class="founder-ico" aria-hidden="true"><Icon name="headset" size={20} /></span>
+              <span><b>Поддержка на всех этапах</b></span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="founder-visual">
+          <p class="founder-hand">Делаем мебель, в которой хочется жить</p>
+          <div class="founder-photo">
+            <img
+              src="/img/dmitriy.webp"
+              alt="Основатель проекта Дмитрий"
+              width="534"
+              height="561"
+            />
+          </div>
+          <div class="founder-sign">
+            <span class="founder-sign-rule" aria-hidden="true"></span>
+            <span class="founder-sign-text">Основатель проекта Дмитрий</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
 
   <section class="section">
     <div class="container">
-      <div class="about">
-        <div class="about-media">
-          <img src="/img/shkaf-2.png" alt="Шкаф с рабочей зоной" />
-        </div>
+      <div class="about about--text">
         <div>
-          <span class="eyebrow">О нас</span>
-          <h1>Своя сборка и монтаж</h1>
+          <span class="eyebrow">Как мы работаем</span>
+          <h2>Своя сборка и монтаж</h2>
           <p>Мы делаем мебель для дома в Санкт-Петербурге: шкафы, гардеробные, кровати, тумбы и комоды. Работаем с ЛДСП и МДФ, подбираем проверенную фурнитуру.</p>
-          <p>Распил заказываем на проверенном производстве, а сборку и установку делаем сами — поэтому отвечаем за результат и не переплачиваем за посредников.</p>
+          <p>Сборку и установку делаем сами — без подрядчиков и посредников, поэтому за результат отвечаем от первого замера до последней дверцы.</p>
           <ul>
             <li>Готовые модели с понятными размерами</li>
             <li>Доставка и монтаж по СПб и Ленинградской области</li>
@@ -34,21 +92,24 @@ import { site } from '../data/settings';
           <span class="eyebrow">Наши работы</span>
           <h2>Примеры проектов</h2>
         </div>
-        <p>Фотографии наших работ. Скоро добавим больше проектов и реальные отзывы.</p>
+        <p>Фотографии наших работ: шкафы, гардеробная и шкаф с рабочей зоной.</p>
       </div>
       <div class="product-grid">
-        <div class="product-card">
-          <div class="product-media"><img src="/img/shkaf-2.png" alt="Шкаф с рабочей зоной" loading="lazy" /></div>
-          <div class="product-body"><h3>Шкаф с рабочей зоной</h3><p class="product-meta">2800 × 2600 × 600 мм</p></div>
-        </div>
-        <div class="product-card">
-          <div class="product-media"><img src="/img/shkaf-1.png" alt="Шкаф-купе" loading="lazy" /></div>
-          <div class="product-body"><h3>Шкаф-купе</h3><p class="product-meta">2800 × 2600 × 600 мм</p></div>
-        </div>
-        <div class="product-card">
-          <div class="product-media"><img src="/img/garderob.png" alt="Гардеробная" loading="lazy" /></div>
-          <div class="product-body"><h3>Гардеробная</h3><p class="product-meta">~2 × 3 м</p></div>
-        </div>
+        {projects.map((m) => (
+          <div class="product-card">
+            <div class="product-media">
+              <img
+                src={m.images[0]}
+                alt={m.imageAlts?.[0] ?? m.title}
+                loading="lazy"
+              />
+            </div>
+            <div class="product-body">
+              <h3>{m.title}</h3>
+              <p class="product-meta">{m.dimensions}</p>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   </section>
