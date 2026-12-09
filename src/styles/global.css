@@ -107,8 +107,15 @@ h3 { font-size: 22px; }
 .burger {
   display: none;
   background: none; border: 0; color: var(--text);
-  font-size: 26px; cursor: pointer;
+  cursor: pointer; line-height: 0;
+  /* Палец должен попадать в кнопку: 24px иконка + 10px поля = 44px,
+     отрицательный margin съедает лишний отступ в шапке. */
+  padding: 10px; margin: -10px;
 }
+.burger-icon { display: flex; align-items: center; justify-content: center; }
+.burger-icon--close { display: none; }
+.burger.is-open .burger-icon--open { display: none; }
+.burger.is-open .burger-icon--close { display: flex; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -143,7 +150,7 @@ h3 { font-size: 22px; }
 }
 .hero-bg {
   position: absolute; inset: 0;
-  background: url('/img/shkaf-1.png') center/cover no-repeat;
+  background: url('/img/shkaf-1.webp') center/cover no-repeat;
   transform: scale(1.04);
 }
 .hero-overlay {
@@ -176,7 +183,7 @@ h3 { font-size: 22px; }
   border-right: 1px solid var(--line);
 }
 .feature:last-child { border-right: 0; }
-.feature-icon { color: var(--accent); font-size: 20px; margin-bottom: 12px; }
+.feature-icon { color: var(--accent); margin-bottom: 12px; line-height: 0; }
 .feature h3 { font-family: 'Segoe UI', sans-serif; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
 .feature p { font-size: 13px; color: var(--muted); }
 
@@ -217,6 +224,9 @@ h3 { font-size: 22px; }
   background: linear-gradient(0deg, rgba(20,20,18,.92) 0%, rgba(20,20,18,.1) 70%);
 }
 .cat-card .cat-body { position: relative; z-index: 2; }
+/* У категории без фото фон карточки уже задан градиентом — пустая
+   заглушка внутри только добавляла штриховку и «сырой» вид. */
+.cat-card .placeholder { display: none; }
 .cat-card h3 { font-size: 20px; margin-bottom: 4px; }
 .cat-card span { font-size: 12px; color: var(--muted); }
 .cat-card.wide { grid-column: span 2; }
@@ -258,11 +268,13 @@ h3 { font-size: 22px; }
 }
 .product-link:hover { color: var(--accent-2); }
 
+/* Заглушка карточки без фото: спокойный градиент вместо штриховки.
+   Цвет текста #a99d8d — контраст 6.4:1 на фоне #1d1c18 (WCAG AA). */
 .placeholder {
   display: grid; place-items: center;
   width: 100%; height: 100%;
-  color: #6b6156; font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
-  background: repeating-linear-gradient(45deg, #1d1c18, #1d1c18 12px, #201f1b 12px, #201f1b 24px);
+  color: #a99d8d; font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+  background: linear-gradient(160deg, #24221d, #191814);
 }
 
 /* ---------- Steps ---------- */
@@ -285,6 +297,7 @@ h3 { font-size: 22px; }
 
 /* ---------- About ---------- */
 .about { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; }
+.about--text { grid-template-columns: 1fr; max-width: 780px; }
 .about-media { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
 .about-media img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 4/3; }
 .about p { color: var(--muted); margin: 16px 0; font-size: 15px; }
@@ -304,6 +317,161 @@ h3 { font-size: 22px; }
   font-size: 13px; color: var(--muted);
   border: 1px dashed var(--line); border-radius: var(--radius);
   padding: 22px; grid-column: 1 / -1; text-align: center;
+}
+
+/* ---------- Основатель на «О нас» ---------- */
+/* Композиция по референсу: слева текст и четыре пункта, справа крупный
+   портрет на всю высоту секции, обрезанный по нижнему краю. Тёмная тема. */
+.founder-section { position: relative; overflow: hidden; }
+.founder {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 56px;
+  align-items: stretch;
+  min-height: 560px;
+}
+/* Тёплый свет за спиной — единственное светлое пятно, без границ. */
+.founder-section::before {
+  content: '';
+  position: absolute;
+  top: -10%;
+  right: -6%;
+  width: 720px;
+  height: 720px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    rgba(216, 195, 165, .16) 0%,
+    rgba(216, 195, 165, .08) 42%,
+    rgba(216, 195, 165, .02) 68%,
+    rgba(216, 195, 165, 0) 92%
+  );
+  filter: blur(20px);
+}
+
+.founder-text { display: flex; flex-direction: column; justify-content: center; }
+.founder .eyebrow-row { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+.founder .eyebrow { margin: 0; }
+.founder .eyebrow-rule { width: 34px; height: 1px; background: var(--accent); opacity: .6; }
+.founder h1 { margin: 0 0 22px; font-size: clamp(32px, 4.4vw, 56px); }
+.founder .founder-lead {
+  margin: 0 0 34px;
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+/* Второй абзац про Дмитрия — на шаг мельче вводного, чтобы не спорил с ним
+   и не превращал колонку в сплошной текст. */
+.founder .founder-extra {
+  margin: 0 0 30px;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.founder-feats {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 32px;
+  margin: 0;
+}
+.founder-feats li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+/* Переносов по слогам быть не должно: hyphens только manual, слова рвём
+   между словами. min-width: 0 нужен, чтобы текст мог сжаться в колонке. */
+.founder-feats li > span:last-child { min-width: 0; hyphens: manual; }
+.founder-ico {
+  flex: 0 0 auto;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(216, 195, 165, .18);
+  background: rgba(216, 195, 165, .07);
+  color: var(--accent);
+}
+.founder-ico svg { width: 17px; height: 17px; }
+.founder-feats b { font-weight: 600; color: var(--text); }
+
+/* Портрет */
+.founder-visual { position: relative; display: flex; }
+/* Портрет уходит в правый край экрана, а не стоит по контейнеру:
+   так он читается как фото на всю высоту, а не как карточка в рамке.
+   Считаем ровно: половина запаса за контейнером плюс его отступ 24px.
+   При ширине экрана ровно 1200 вылет равен 0 — фото просто касается края. */
+@media (min-width: 1025px) {
+  .founder-visual {
+    margin-right: calc(-1 * (max(0px, (100vw - var(--max)) / 2) + 24px));
+  }
+}
+.founder-photo {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  overflow: hidden;
+}
+.founder-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 52% 14%;
+}
+/* Рукописная строка — Caveat. Fallback: курсив Georgia, если Google Fonts
+   не загрузился или заблокирован. */
+.founder-hand {
+  position: absolute;
+  top: 22px;
+  right: 28px;
+  margin: 0;
+  max-width: 18ch;
+  z-index: 2;
+  font-family: 'Caveat', Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: clamp(26px, 2.6vw, 30px);
+  line-height: 1.15;
+  color: var(--accent-2);
+  /* Плюс к тени: угловая тёмная подложка. Нормоконтроль намерил под строкой
+     1.2–2.3:1 на светлом окне, тень это не вытягивает. Зона под текстом
+     плотная (alpha .72), к краям уходит в ноль — границы не видно. */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 4px 20px rgba(0, 0, 0, .8);
+}
+.founder-hand::before {
+  content: '';
+  position: absolute;
+  inset: -20px -26px -24px -34px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    140% 150% at 88% 12%,
+    rgba(20, 20, 18, .74) 0%,
+    rgba(20, 20, 18, .72) 70%,
+    rgba(20, 20, 18, .40) 88%,
+    rgba(20, 20, 18, 0) 100%
+  );
+  filter: blur(14px);
+}
+/* Подпись с короткой чертой — внизу справа, поверх портрета. */
+.founder-sign {
+  position: absolute;
+  right: 30px;
+  bottom: 30px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.founder-sign-rule { width: 28px; height: 1px; margin-top: 9px; background: var(--accent); opacity: .7; }
+.founder-sign-text {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--text);
+  /* подпись лежит поверх фото — тень держит её на светлых участках снимка */
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .7);
 }
 
 /* ---------- CTA ---------- */
@@ -384,10 +552,20 @@ h3 { font-size: 22px; }
   .product-grid { grid-template-columns: repeat(2, 1fr); }
   .steps { grid-template-columns: repeat(2, 1fr); row-gap: 34px; }
   .about { grid-template-columns: 1fr; gap: 32px; }
+  .founder { grid-template-columns: 1fr; gap: 36px; min-height: 0; }
+  /* На мобильном фото сверху, текст под ним. display:block обязателен:
+     в flex-строке рукописная строка вставала рядом с фото и сжимала его. */
+  .founder-visual { order: -1; display: block; }
+  .founder-photo { min-height: 420px; }
+  .founder-hand { position: static; margin-bottom: 18px; max-width: none; }
+  /* на телефоне строка стоит над фоном (12.8:1), подложка не нужна */
+  .founder-hand::before { display: none; }
   .model-grid { grid-template-columns: 1fr; gap: 32px; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .mobile-bar { display: flex; }
-  body { padding-bottom: 76px; }
+  /* Панель фиксирована снизу: отступ под неё плюс высота safe-area на iPhone,
+     иначе панель накрывает футер и строку про самозанятого. */
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (max-width: 640px) {
@@ -403,7 +581,14 @@ h3 { font-size: 22px; }
   .feature { border-right: 0; border-bottom: 1px solid var(--line); }
   .cat-grid { grid-template-columns: 1fr 1fr; }
   .cat-card { min-height: 170px; }
+  /* Пять категорий в две колонки: «широкая» карточка на мобильном ломала
+     ритм, а пятая оставалась одна. Все равные, последняя — на всю ширину. */
+  .cat-card.wide { grid-column: auto; }
+  .cat-card:last-child { grid-column: 1 / -1; }
   .product-grid { grid-template-columns: 1fr; }
+  /* В двух колонках по 173 px полужирное «Индивидуальные» (130 px) не влезает
+     вместе с иконкой — на телефоне пункты идут в один столбец. */
+  .founder-feats { grid-template-columns: 1fr; gap: 16px; }
   .section-head { flex-direction: column; align-items: flex-start; }
   .reviews-grid { grid-template-columns: 1fr; }
   .steps { grid-template-columns: 1fr; }
