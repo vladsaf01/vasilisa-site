@@ -1,0 +1,11 @@
+---
+interface Props {
+  /** Один объект schema.org или массив объектов. */
+  data: object | object[];
+}
+
+const { data } = Astro.props;
+const blocks = Array.isArray(data) ? data : [data];
+---
+
+{blocks.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}

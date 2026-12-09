@@ -1,0 +1,68 @@
+name: Мониторинг доступности
+
+# Дежурная проверка: сайт жив или лёг. Работает по расписанию, секретов не
+# требует и ничего не меняет — только читает.
+#
+# Две ловушки расписания, о которых надо помнить:
+# 1. schedule срабатывает только с ветки main. Из других ветвей cron молчит.
+# 2. GitHub сам отключает schedule после ~60 дней без активности в репозитории.
+#    Если мониторинг замолчал — сначала смотреть туда: Actions → Мониторинг
+#    доступности → ... → Enable workflow.
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  uptime:
+    name: Доступность сайта
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить страницы
+        env:
+          # Хост один на весь workflow; переопределяется переменной для локальной проверки.
+          BASE_URL: https://vladsaf01.github.io
+        run: |
+          set -uo pipefail
+          BASE="${BASE_URL}"
+          TMP=$(mktemp)
+
+          # $1 — путь, $2 — регулярка, которая обязана найтись в теле,
+          # $3 — имя проверки для сообщения. Три попытки с паузой 20 с:
+          # короткий сбой сети не должен будить людей.
+          check() {
+            path="$1"; pattern="$2"; label="$3"; code=""
+            for i in 1 2 3; do
+              code=$(curl -sS -o "$TMP" -w '%{http_code}' --max-time 20 "$BASE$path" || true)
+              if [ "$code" = "200" ] && grep -qE "$pattern" "$TMP"; then
+                echo "$label: 200, тело содержит «$pattern», попытка $i"
+                return 0
+              fi
+              echo "$label: попытка $i — код ${code:-нет ответа}, тело не совпало с «$pattern»"
+              if [ "$i" -lt 3 ]; then sleep 20; fi
+            done
+            echo "::error::$label не прошёл проверку за 3 попытки (последний код: ${code:-нет ответа})"
+            return 1
+          }
+
+          fail=0
+          # Главная: мало кода 200 — пустая или полусобранная страница тоже 200.
+          # Требуем непустой <title>.
+          check "/" '<title>[^<]+</title>' "Главная" || fail=1
+          # robots.txt: отдаёт текст, <title> там нет. Требуем 200 и строку
+          # User-agent — значит это настоящий robots.txt, а не заглушка Pages.
+          check "/robots.txt" 'User-agent' "robots.txt" || fail=1
+
+          rm -f "$TMP"
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::Сайт недоступен или отдаёт не то — смотреть адрес $BASE"
+            exit 1
+          fi
+          echo "сайт доступен: / и /robots.txt отвечают 200"

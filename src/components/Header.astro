@@ -1,11 +1,12 @@
 ---
+import Icon from './Icon.astro';
 import { site } from '../data/settings';
 ---
 
 <header class="header" id="header">
   <div class="container header-inner">
     <a class="logo" href="/">
-      <img class="logo-mark" src="/img/logo-mark.png" alt="" width="32" height="34" />
+      <img class="logo-mark" src="/img/logo-mark.webp" alt="" width="32" height="34" />
       <span>{site.name}</span>
     </a>
     <nav class="nav">
@@ -16,7 +17,10 @@ import { site } from '../data/settings';
       <a href="/dostavka-i-kontakty/">Контакты</a>
     </nav>
     <a class="header-phone" href={site.phoneHref}>{site.phone}</a>
-    <button class="burger" id="burger" aria-label="Меню">☰</button>
+    <button class="burger" id="burger" aria-label="Меню" aria-expanded="false">
+      <span class="burger-icon burger-icon--open"><Icon name="menu" size={24} /></span>
+      <span class="burger-icon burger-icon--close"><Icon name="close" size={24} /></span>
+    </button>
   </div>
   <div class="mobile-menu" id="mobileMenu">
     <a href="/#categories">Каталог</a>

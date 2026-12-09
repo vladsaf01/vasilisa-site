@@ -5,13 +5,17 @@ document.addEventListener('DOMContentLoaded', function () {
   var menu = document.getElementById('mobileMenu');
   if (burger && menu) {
     burger.addEventListener('click', function () {
-      menu.classList.toggle('open');
-      burger.textContent = menu.classList.contains('open') ? '✕' : '☰';
+      var open = menu.classList.toggle('open');
+      burger.classList.toggle('is-open', open);
+      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      burger.setAttribute('aria-label', open ? 'Закрыть меню' : 'Меню');
     });
     menu.querySelectorAll('a').forEach(function (a) {
       a.addEventListener('click', function () {
         menu.classList.remove('open');
-        burger.textContent = '☰';
+        burger.classList.remove('is-open');
+        burger.setAttribute('aria-expanded', 'false');
+        burger.setAttribute('aria-label', 'Меню');
       });
     });
   }
